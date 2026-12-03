@@ -10,8 +10,8 @@ Le serveur Node.js MCP est un **relais pur**. Il ne fetch AUCUNE URL. Toute extr
 
 - **Cookies de session** → pages payantes (NYT, Medium, docs privés) accessibles
 - **Rendu JavaScript exécuté** → SPAs React/Vue/Angular = DOM final complet
-- **Bypass Cloudflare/captchas** → le navigateur a déjà passé les protections
-- **Empreinte navigateur réelle** → pas de détection bot
+- **Session réelle** → lit la page telle que l'utilisateur la voit déjà (cookies, JS exécuté), sans contourner aucune protection
+- **Navigateur de l'utilisateur** → aucune requête envoyée depuis un serveur
 
 Aucun scraper server-side (Puppeteer, jsdom, fetch) ne peut offrir ça.
 
@@ -70,7 +70,7 @@ Aucun scraper server-side (Puppeteer, jsdom, fetch) ne peut offrir ça.
 │   (DOM réel rendu)  │
 │   ✓ Cookies actifs  │
 │   ✓ JS exécuté      │
-│   ✓ Cloudflare OK   │
+│   ✓ Session réelle  │
 └─────────────────────┘
 ```
 
@@ -106,7 +106,7 @@ Aucun scraper server-side (Puppeteer, jsdom, fetch) ne peut offrir ça.
 ```json
 {
   "name": "extract_active_tab",
-  "description": "Extract content from the user's currently active Chrome tab. Returns clean Markdown/JSON/MCP from the real rendered DOM (with cookies, JS executed, Cloudflare bypassed).",
+  "description": "Extract content from the user's currently active Chrome tab. Returns clean Markdown/JSON/MCP from the real rendered DOM (with the user's own cookies and executed JS).",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -451,7 +451,7 @@ async function handleMcpCommand(msg) {
         });
         // Attendre que la page charge complètement
         await waitForTabLoad(newTab.id);
-        // Extraire depuis le DOM rendu (cookies, JS, Cloudflare = OK)
+        // Extraire depuis le DOM rendu (cookies et JS de la session utilisateur)
         const pageData = await sendToContentScript(newTab.id, { action: 'extract' });
         if (!pageData.success) {
           if (!msg.params.keepTab) await chrome.tabs.remove(newTab.id);
